@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>钱包流水同步财务中台系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#165DFF",
+                        success: "#00B42A",
+                        warning: "#FF7D00",
+                        danger: "#F53F3F",
+                        "gray-50": "#F2F3F5",
+                        "gray-100": "#E5E6EB",
+                        "gray-200": "#C9CDD4",
+                        "gray-300": "#86909C",
+                        "gray-600": "#4E5969",
+                        "gray-800": "#1D2129",
+                    },
+                    fontFamily: {
+                        sans: ["Inter", "system-ui", "sans-serif"],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .nav-item-active {
+                @apply text-primary border-primary font-medium;
+            }
+            .table-header {
+                @apply px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider;
+            }
+            .table-cell {
+                @apply px-6 py-4 whitespace-nowrap text-sm text-gray-800;
+            }
+            .btn-primary {
+                @apply px-4 py-2 bg-primary text-white rounded hover:bg-primary/90 transition-colors;
+            }
+            .btn-outline {
+                @apply px-4 py-2 border border-gray-200 rounded hover:bg-gray-50 transition-colors;
+            }
+            .badge {
+                @apply px-2 py-1 rounded-full text-xs font-medium;
+            }
+            .modal-backdrop {
+                @apply fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden;
+            }
+            .modal-content {
+                @apply bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto;
+            }
+            .form-label {
+                @apply block text-sm font-medium text-gray-700 mb-1;
+            }
+            .form-input {
+                @apply w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary;
+            }
+            .form-select {
+                @apply w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary;
+            }
+            .form-textarea {
+                @apply w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary;
+            }
+            .tab-pane-active {
+                @apply text-primary border-primary font-medium;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <div id="app">
+        <!-- 顶部导航 -->
+        <header class="bg-white shadow-sm sticky top-0 z-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-bold text-gray-800 flex items-center">
+                        <i class="fa fa-money text-primary mr-2"></i>
+                        钱包流水同步财务中台系统
+                    </h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">
+                        <i class="fa fa-user-circle mr-1"></i>
+                        管理员
+                    </span>
+                </div>
+            </div>
+        </header>
+        <!-- 主导航 -->
+        <nav class="bg-white border-b border-gray-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex space-x-8">
+                    <button onclick="switchTab('scene')" id="tab-scene" class="nav-item-active py-4 px-1 border-b-2 text-sm">
+                        <i class="fa fa-cog mr-1"></i> 场景配置管理
+                    </button>
+                    <button onclick="switchTab('record')" id="tab-record" class="text-gray-600 hover:text-gray-800 py-4 px-1 border-b-2 border-transparent text-sm">
+                        <i class="fa fa-list-alt mr-1"></i> 推送记录查询
+                    </button>
+                    <button onclick="switchTab('reconciliation')" id="tab-reconciliation" class="text-gray-600 hover:text-gray-800 py-4 px-1 border-b-2 border-transparent text-sm">
+                        <i class="fa fa-check-square-o mr-1"></i> 对账中心
+                    </button>
+                    <button onclick="switchTab('alarm')" id="tab-alarm" class="text-gray-600 hover:text-gray-800 py-4 px-1 border-b-2 border-transparent text-sm">
+                        <i class="fa fa-bell mr-1"></i> 异常告警中心
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <!-- 主内容区 -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- 场景配置管理页面 -->
+            <div id="page-scene" class="space-y-6">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-semibold text-gray-800">业务推送场景配置</h2>
+                    <button onclick="openAddSceneModal()" class="btn-primary">
+                        <i class="fa fa-plus mr-1"></i> 新增场景
+                    </button>
+                </div>
+                <div class="bg-white shadow rounded-lg overflow-hidden">
+                    <div class="p-6 border-b border-gray-100">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">业务类型</label>
+                                <select class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                                    <option value="">全部</option>
+                                    <option value="supply_chain">供应链付款</option>
+                                    <option value="management_fee">管理费用付款</option>
+                                    <option value="recharge">充值</option>
+                                    <option value="withdraw">提现</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">状态</label>
+                                <select class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                                    <option value="">全部</option>
+                                    <option value="1">启用</option>
+                                    <option value="0">禁用</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn-outline w-full">
+                                    <i class="fa fa-search mr-1"></i> 查询
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="table-header">场景编码</th>
+                                <th class="table-header">场景名称</th>
+                                <th class="table-header">业务类型</th>
+                                <th class="table-header">合并支付</th>
+                                <th class="table-header">状态</th>
+                                <th class="table-header">创建时间</th>
+                                <th class="table-header">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="table-cell">supply_chain_pay</td>
+                                <td class="table-cell">供应链合并支付</td>
+                                <td class="table-cell">供应链付款</td>
+                                <td class="table-cell"><span class="badge bg-green-100 text-success">是</span></td>
+                                <td class="table-cell"><span class="badge bg-green-100 text-success">启用</span></td>
+                                <td class="table-cell">2026-04-01 10:00:00</td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button onclick="openEditSceneModal()" class="text-primary hover:underline">编辑</button>
+                                    <button class="text-warning hover:underline">模拟测试</button>
+                                    <button class="text-gray-600 hover:underline">版本历史</button>
+                                    <button class="text-danger hover:underline">禁用</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="table-cell">management_fee_pay</td>
+                                <td class="table-cell">管理费用合并支付</td>
+                                <td class="table-cell">管理费用付款</td>
+                                <td class="table-cell"><span class="badge bg-green-100 text-success">是</span></td>
+                                <td class="table-cell"><span class="badge bg-green-100 text-success">启用</span></td>
+                                <td class="table-cell">2026-04-02 14:30:00</td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button onclick="openEditSceneModal()" class="text-primary hover:underline">编辑</button>
+                                    <button class="text-warning hover:underline">模拟测试</button>
+                                    <button class="text-gray-600 hover:underline">版本历史</button>
+                                    <button class="text-danger hover:underline">禁用</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="table-cell">recharge</td>
+                                <td class="table-cell">钱包充值</td>
+                                <td class="table-cell">充值</td>
+                                <td class="table-cell"><span class="badge bg-gray-100 text-gray-600">否</span></td>
+                                <td class="table-cell"><span class="badge bg-green-100 text-success">启用</span></td>
+                                <td class="table-cell">2026-03-15 09:20:00</td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button onclick="openEditSceneModal()" class="text-primary hover:underline">编辑</button>
+                                    <button class="text-warning hover:underline">模拟测试</button>
+                                    <button class="text-gray-600 hover:underline">版本历史</button>
+                                    <button class="text-danger hover:underline">禁用</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="px-6 py-4 border-t border-gray-100 flex justify-between items-center text-sm text-gray-600">
+                        <span>共 3 条记录</span>
+                        <div class="flex space-x-2">
+                            <button class="btn-outline px-3 py-1 text-sm" disabled>上一页</button>
+                            <button class="btn-primary px-3 py-1 text-sm">1</button>
+                            <button class="btn-outline px-3 py-1 text-sm" disabled>下一页</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- 推送记录查询页面 -->
+            <div id="page-record" class="space-y-6 hidden">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-semibold text-gray-800">流水推送记录查询</h2>
+                    <button class="btn-outline">
+                        <i class="fa fa-download mr-1"></i> 导出
+                    </button>
+                </div>
+                <div class="bg-white shadow rounded-lg overflow-hidden">
+                    <div class="p-6 border-b border-gray-100">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">推送日期</label>
+                                <input type="date" class="w-full border border-gray-200 rounded px-3 py-2 text-sm" value="2026-04-03">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">业务场景</label>
+                                <select class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                                    <option value="">全部</option>
+                                    <option value="supply_chain_pay">供应链合并支付</option>
+                                    <option value="management_fee_pay">管理费用合并支付</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">推送状态</label>
+                                <select class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                                    <option value="">全部</option>
+                                    <option value="success">推送成功</option>
+                                    <option value="fail">推送失败</option>
+                                    <option value="retry">重试中</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn-outline w-full">
+                                    <i class="fa fa-search mr-1"></i> 查询
+                                </button>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">订单号</label>
+                                <input type="text" placeholder="请输入订单号" class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">门店编码</label>
+                                <input type="text" placeholder="请输入门店编码" class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                            </div>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="table-header">流水号</th>
+                                <th class="table-header">订单号</th>
+                                <th class="table-header">业务场景</th>
+                                <th class="table-header">门店编码</th>
+                                <th class="table-header">交易金额</th>
+                                <th class="table-header">推送状态</th>
+                                <th class="table-header">推送时间</th>
+                                <th class="table-header">重试次数</th>
+                                <th class="table-header">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="table-cell">FL2026040300001</td>
+                                <td class="table-cell">SC202604030001</td>
+                                <td class="table-cell">供应链合并支付</td>
+                                <td class="table-cell">SH001</td>
+                                <td class="table-cell">¥2,500.00</td>
+                                <td class="table-cell"><span class="badge bg-green-100 text-success">推送成功</span></td>
+                                <td class="table-cell">2026-04-03 01:00:05</td>
+                                <td class="table-cell">0</td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button class="text-primary hover:underline">详情</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="table-cell">FL2026040300002</td>
+                                <td class="table-cell">MF202604030001</td>
+                                <td class="table-cell">管理费用合并支付</td>
+                                <td class="table-cell">SH002</td>
+                                <td class="table-cell">¥1,200.00</td>
+                                <td class="table-cell"><span class="badge bg-green-100 text-success">推送成功</span></td>
+                                <td class="table-cell">2026-04-03 01:00:10</td>
+                                <td class="table-cell">0</td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button class="text-primary hover:underline">详情</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="table-cell">FL2026040300003</td>
+                                <td class="table-cell">SC202604030002</td>
+                                <td class="table-cell">供应链合并支付</td>
+                                <td class="table-cell">BJ001</td>
+                                <td class="table-cell">¥5,800.00</td>
+                                <td class="table-cell"><span class="badge bg-red-100 text-danger">推送失败</span></td>
+                                <td class="table-cell">2026-04-03 01:00:15</td>
+                                <td class="table-cell">3</td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button class="text-primary hover:underline">详情</button>
+                                    <button class="text-warning hover:underline">重推</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="px-6 py-4 border-t border-gray-100 flex justify-between items-center text-sm text-gray-600">
+                        <span>共 3 条记录</span>
+                        <div class="flex space-x-2">
+                            <button class="btn-outline px-3 py-1 text-sm" disabled>上一页</button>
+                            <button class="btn-primary px-3 py-1 text-sm">1</button>
+                            <button class="btn-outline px-3 py-1 text-sm" disabled>下一页</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- 对账中心页面 -->
+            <div id="page-reconciliation" class="space-y-6 hidden">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-semibold text-gray-800">对账中心</h2>
+                    <div class="space-x-2">
+                        <button class="btn-outline">
+                            <i class="fa fa-refresh mr-1"></i> 手动对账
+                        </button>
+                        <button class="btn-outline">
+                            <i class="fa fa-download mr-1"></i> 导出报表
+                        </button>
+                    </div>
+                </div>
+                <!-- 对账概览卡片 -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <p class="text-sm text-gray-600 mb-1">对账日期</p>
+                        <p class="text-xl font-semibold text-gray-800">2026-04-03</p>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <p class="text-sm text-gray-600 mb-1">钱包流水笔数</p>
+                        <p class="text-xl font-semibold text-gray-800">1,256</p>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <p class="text-sm text-gray-600 mb-1">财务中台接收笔数</p>
+                        <p class="text-xl font-semibold text-gray-800">1,255</p>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <p class="text-sm text-gray-600 mb-1">对账状态</p>
+                        <p class="text-xl font-semibold text-warning">存在差异</p>
+                    </div>
+                </div>
+                <div class="bg-white shadow rounded-lg overflow-hidden">
+                    <div class="p-6 border-b border-gray-100">
+                        <div class="flex space-x-4 mb-4">
+                            <button class="btn-primary">差异记录</button>
+                            <button class="btn-outline">全部记录</button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">对账日期</label>
+                                <input type="date" class="w-full border border-gray-200 rounded px-3 py-2 text-sm" value="2026-04-03">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">差异类型</label>
+                                <select class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                                    <option value="">全部</option>
+                                    <option value="more">长款（钱包多）</option>
+                                    <option value="less">短款（钱包少）</option>
+                                    <option value="diff">金额不一致</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn-outline w-full">
+                                    <i class="fa fa-search mr-1"></i> 查询
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="table-header">流水号</th>
+                                <th class="table-header">订单号</th>
+                                <th class="table-header">差异类型</th>
+                                <th class="table-header">钱包金额</th>
+                                <th class="table-header">财务金额</th>
+                                <th class="table-header">差异金额</th>
+                                <th class="table-header">处理状态</th>
+                                <th class="table-header">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="table-cell">FL2026040300003</td>
+                                <td class="table-cell">SC202604030002</td>
+                                <td class="table-cell"><span class="badge bg-orange-100 text-warning">短款</span></td>
+                                <td class="table-cell">¥5,800.00</td>
+                                <td class="table-cell">-</td>
+                                <td class="table-cell text-danger">¥5,800.00</td>
+                                <td class="table-cell"><span class="badge bg-red-100 text-danger">未处理</span></td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button class="text-primary hover:underline">详情</button>
+                                    <button class="text-success hover:underline">标记已处理</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="px-6 py-4 border-t border-gray-100 flex justify-between items-center text-sm text-gray-600">
+                        <span>共 1 条差异记录</span>
+                    </div>
+                </div>
+            </div>
+            <!-- 异常告警中心页面 -->
+            <div id="page-alarm" class="space-y-6 hidden">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-semibold text-gray-800">异常告警中心</h2>
+                    <button class="btn-outline">
+                        <i class="fa fa-cog mr-1"></i> 告警配置
+                    </button>
+                </div>
+                <!-- 告警统计卡片 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white shadow rounded-lg p-6 border-l-4 border-danger">
+                        <p class="text-sm text-gray-600 mb-1">今日匹配失败</p>
+                        <p class="text-2xl font-bold text-danger">2</p>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6 border-l-4 border-warning">
+                        <p class="text-sm text-gray-600 mb-1">今日推送失败</p>
+                        <p class="text-2xl font-bold text-warning">1</p>
+                    </div>
+                    <div class="bg-white shadow rounded-lg p-6 border-l-4 border-gray-300">
+                        <p class="text-sm text-gray-600 mb-1">待处理异常</p>
+                        <p class="text-2xl font-bold text-gray-800">3</p>
+                    </div>
+                </div>
+                <div class="bg-white shadow rounded-lg overflow-hidden">
+                    <div class="p-6 border-b border-gray-100">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">异常类型</label>
+                                <select class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                                    <option value="">全部</option>
+                                    <option value="match_fail">订单匹配失败</option>
+                                    <option value="push_fail">推送失败</option>
+                                    <option value="field_verify_fail">字段校验失败</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">处理状态</label>
+                                <select class="w-full border border-gray-200 rounded px-3 py-2 text-sm">
+                                    <option value="">全部</option>
+                                    <option value="pending">待处理</option>
+                                    <option value="processed">已处理</option>
+                                    <option value="ignored">已忽略</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">告警日期</label>
+                                <input type="date" class="w-full border border-gray-200 rounded px-3 py-2 text-sm" value="2026-04-03">
+                            </div>
+                            <div class="flex items-end">
+                                <button class="btn-outline w-full">
+                                    <i class="fa fa-search mr-1"></i> 查询
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="table-header">告警ID</th>
+                                <th class="table-header">异常类型</th>
+                                <th class="table-header">流水号</th>
+                                <th class="table-header">异常信息</th>
+                                <th class="table-header">告警时间</th>
+                                <th class="table-header">处理状态</th>
+                                <th class="table-header">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td class="table-cell">ALM20260403001</td>
+                                <td class="table-cell"><span class="badge bg-red-100 text-danger">订单匹配失败</span></td>
+                                <td class="table-cell">FL202604030005</td>
+                                <td class="table-cell text-sm text-gray-600">未找到对应业务订单，订单号：XX2026040300123</td>
+                                <td class="table-cell">2026-04-03 01:05:00</td>
+                                <td class="table-cell"><span class="badge bg-red-100 text-danger">待处理</span></td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button class="text-primary hover:underline">详情</button>
+                                    <button class="text-success hover:underline">处理</button>
+                                    <button class="text-gray-600 hover:underline">忽略</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="table-cell">ALM20260403002</td>
+                                <td class="table-cell"><span class="badge bg-red-100 text-danger">订单匹配失败</span></td>
+                                <td class="table-cell">FL202604030006</td>
+                                <td class="table-cell text-sm text-gray-600">未找到对应业务订单，订单号：XX2026040300128</td>
+                                <td class="table-cell">2026-04-03 01:05:02</td>
+                                <td class="table-cell"><span class="badge bg-red-100 text-danger">待处理</span></td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button class="text-primary hover:underline">详情</button>
+                                    <button class="text-success hover:underline">处理</button>
+                                    <button class="text-gray-600 hover:underline">忽略</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="table-cell">ALM20260403003</td>
+                                <td class="table-cell"><span class="badge bg-orange-100 text-warning">推送失败</span></td>
+                                <td class="table-cell">FL202604030003</td>
+                                <td class="table-cell text-sm text-gray-600">财务中台接口返回超时，重试3次失败</td>
+                                <td class="table-cell">2026-04-03 01:10:15</td>
+                                <td class="table-cell"><span class="badge bg-orange-100 text-warning">待处理</span></td>
+                                <td class="table-cell space-x-2 text-sm">
+                                    <button class="text-primary hover:underline">详情</button>
+                                    <button class="text-success hover:underline">重推</button>
+                                    <button class="text-gray-600 hover:underline">忽略</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="px-6 py-4 border-t border-gray-100 flex justify-between items-center text-sm text-gray-600">
+                        <span>共 3 条告警记录</span>
+                        <div class="flex space-x-2">
+                            <button class="btn-outline px-3 py-1 text-sm" disabled>上一页</button>
+                            <button class="btn-primary px-3 py-1 text-sm">1</button>
+                            <button class="btn-outline px-3 py-1 text-sm" disabled>下一页</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <!-- 新增/编辑场景弹窗 -->
+        <div id="scene-modal" class="modal-backdrop">
+            <div class="modal-content">
+                <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-gray-800" id="modal-title">新增业务场景</h3>
+                    <button onclick="closeSceneModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                <!-- 弹窗内部标签页 -->
+                <div class="border-b border-gray-100">
+                    <div class="flex space-x-8 px-6">
+                        <button id="modal-tab-basic" class="tab-pane-active py-4 px-1 border-b-2 text-sm" onclick="switchModalTab(basic)">基础信息</button>
+                        <button id="modal-tab-match" class="text-gray-600 hover:text-gray-800 py-4 px-1 border-b-2 border-transparent text-sm" onclick="switchModalTab(match)">识别规则</button>
+                        <button id="modal-tab-merge" class="text-gray-600 hover:text-gray-800 py-4 px-1 border-b-2 border-transparent text-sm" onclick="switchModalTab(merge)">合并支付配置</button>
+                        <button id="modal-tab-field" class="text-gray-600 hover:text-gray-800 py-4 px-1 border-b-2 border-transparent text-sm" onclick="switchModalTab(field)">字段映射规则</button>
+                        <button id="modal-tab-validate" class="text-gray-600 hover:text-gray-800 py-4 px-1 border-b-2 border-transparent text-sm" onclick="switchModalTab(validate)">校验规则</button>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <!-- 基础信息 Tab -->
+                    <div id="modal-page-basic" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="form-label">场景编码 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-input" placeholder="例如：supply_chain_pay" value="supply_chain_pay">
+                            </div>
+                            <div>
+                                <label class="form-label">场景名称 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-input" placeholder="例如：供应链合并支付" value="供应链合并支付">
+                            </div>
+                            <div>
+                                <label class="form-label">业务类型 <span class="text-danger">*</span></label>
+                                <select class="form-select">
+                                    <option value="supply_chain">供应链付款</option>
+                                    <option value="management_fee">管理费用付款</option>
+                                    <option value="recharge">充值</option>
+                                    <option value="withdraw">提现</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">状态 <span class="text-danger">*</span></label>
+                                <select class="form-select">
+                                    <option value="1">启用</option>
+                                    <option value="0">禁用</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">输出模式 <span class="text-danger">*</span></label>
+                                <select class="form-select">
+                                    <option value="split">拆分子订单为多条流水</option>
+                                    <option value="merge">单条主流水带子订单数组</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">重试次数</label>
+                                <input type="number" class="form-input" value="3" min="0" max="10">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label">场景描述</label>
+                            <textarea class="form-textarea" rows="3" placeholder="请输入场景描述">供应链合并支付场景，多笔订单合并支付时拆分每条子订单流水推送</textarea>
+                        </div>
+                    </div>
+                    <!-- 识别规则 Tab -->
+                    <div id="modal-page-match" class="space-y-4 hidden">
+                        <div class="bg-blue-50 border border-blue-100 rounded p-4 mb-4 text-sm text-blue-700">
+                            <i class="fa fa-info-circle mr-1"></i> 业务识别规则：满足以下所有条件的流水会匹配到当前场景
+                        </div>
+                        <table class="w-full border border-gray-200 rounded">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">字段</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">运算符</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">值</th>
+                                    <th class="px-4 py-2 text-right text-sm font-medium text-gray-700">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>交易类型</option>
+                                            <option>订单类型</option>
+                                            <option>业务来源</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>等于</option>
+                                            <option>不等于</option>
+                                            <option>大于</option>
+                                            <option>小于</option>
+                                            <option>包含</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="10">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>交易类型</option>
+                                            <option>订单类型</option>
+                                            <option>业务来源</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>等于</option>
+                                            <option>不等于</option>
+                                            <option>大于</option>
+                                            <option>小于</option>
+                                            <option>包含</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="2">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <button class="btn-outline text-sm">
+                            <i class="fa fa-plus mr-1"></i> 添加规则
+                        </button>
+                    </div>
+                    <!-- 合并支付配置 Tab -->
+                    <div id="modal-page-merge" class="space-y-4 hidden">
+                        <div class="flex items-center mb-4">
+                            <input type="checkbox" id="merge-enable" class="mr-2" checked>
+                            <label for="merge-enable" class="text-sm font-medium text-gray-700">启用合并支付处理</label>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="form-label">子订单关联表</label>
+                                <input type="text" class="form-input" placeholder="例如：supply_chain_order" value="supply_chain_order">
+                            </div>
+                            <div>
+                                <label class="form-label">关联键</label>
+                                <input type="text" class="form-input" placeholder="例如：merge_pay_no = 主订单号" value="merge_pay_no = 主订单号">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label">子订单过滤条件</label>
+                            <textarea class="form-textarea" rows="3" placeholder="例如：status = 1 AND is_deleted = 0">status = 1 AND is_deleted = 0</textarea>
+                        </div>
+                    </div>
+                    <!-- 字段映射规则 Tab -->
+                    <div id="modal-page-field" class="space-y-4 hidden">
+                        <div class="bg-blue-50 border border-blue-100 rounded p-4 mb-4 text-sm text-blue-700">
+                            <i class="fa fa-info-circle mr-1"></i> 字段映射规则：配置推送到财务中台的字段取值来源，支持固定字段、JSONPath扩展字段、常量三种类型
+                        </div>
+                        <table class="w-full border border-gray-200 rounded">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">目标字段</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">取值类型</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">取值表达式</th>
+                                    <th class="px-4 py-2 text-right text-sm font-medium text-gray-700">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="交易订单号">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>固定字段</option>
+                                            <option>JSONPath扩展字段</option>
+                                            <option>常量</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="order.order_no">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="交易金额">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>固定字段</option>
+                                            <option>JSONPath扩展字段</option>
+                                            <option>常量</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="order.amount">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="费用名称">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>固定字段</option>
+                                            <option selected>JSONPath扩展字段</option>
+                                            <option>常量</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="ext_json.$.fee_name">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="业务场景">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>固定字段</option>
+                                            <option>JSONPath扩展字段</option>
+                                            <option selected>常量</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="供应链付款">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <button class="btn-outline text-sm">
+                            <i class="fa fa-plus mr-1"></i> 添加字段映射
+                        </button>
+                    </div>
+                    <!-- 校验规则 Tab -->
+                    <div id="modal-page-validate" class="space-y-4 hidden">
+                        <div class="bg-blue-50 border border-blue-100 rounded p-4 mb-4 text-sm text-blue-700">
+                            <i class="fa fa-info-circle mr-1"></i> 校验规则：字段校验不通过的流水会进入异常告警中心，不推送
+                        </div>
+                        <table class="w-full border border-gray-200 rounded">
+                            <thead>
+                                <tr class="bg-gray-50">
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">校验字段</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">校验规则</th>
+                                    <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">错误提示</th>
+                                    <th class="px-4 py-2 text-right text-sm font-medium text-gray-700">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>交易订单号</option>
+                                            <option>交易金额</option>
+                                            <option>门店编码</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>非空</option>
+                                            <option>数值范围</option>
+                                            <option>正则匹配</option>
+                                            <option>长度限制</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="交易订单号不能为空">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>交易金额</option>
+                                            <option>交易订单号</option>
+                                            <option>门店编码</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>数值范围</option>
+                                            <option>非空</option>
+                                            <option>正则匹配</option>
+                                            <option>长度限制</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="交易金额必须大于0">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>门店编码</option>
+                                            <option>交易订单号</option>
+                                            <option>交易金额</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <select class="form-input">
+                                            <option>长度限制</option>
+                                            <option>非空</option>
+                                            <option>数值范围</option>
+                                            <option>正则匹配</option>
+                                        </select>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm">
+                                        <input type="text" class="form-input" value="门店编码长度必须为6位">
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-right">
+                                        <button class="text-danger hover:underline"><i class="fa fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <button class="btn-outline text-sm">
+                            <i class="fa fa-plus mr-1"></i> 添加校验规则
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6 border-t border-gray-100 flex justify-end space-x-3">
+                    <button onclick="closeSceneModal()" class="btn-outline">取消</button>
+                    <button class="btn-primary">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // 主页面标签切换
+        function switchTab(tabName) {
+            document.querySelectorAll([id^=page-]).forEach(page => {
+                page.classList.add(hidden);
+            });
+            document.querySelectorAll([id^=tab-]).forEach(tab => {
+                tab.classList.remove(nav-item-active);
+                tab.classList.add(text-gray-600, border-transparent);
+            });
+            document.getElementById(`page-${tabName}`).classList.remove(hidden);
+            const activeTab = document.getElementById(`tab-${tabName}`);
+            activeTab.classList.add(nav-item-active);
+            activeTab.classList.remove(text-gray-600, border-transparent);
+        }
+        // 弹窗标签切换
+        function switchModalTab(tabName) {
+            document.querySelectorAll([id^=modal-page-]).forEach(page => {
+                page.classList.add(hidden);
+            });
+            document.querySelectorAll([id^=modal-tab-]).forEach(tab => {
+                tab.classList.remove(tab-pane-active);
+                tab.classList.add(text-gray-600, border-transparent);
+            });
+            document.getElementById(`modal-page-${tabName}`).classList.remove(hidden);
+            const activeTab = document.getElementById(`modal-tab-${tabName}`);
+            activeTab.classList.add(tab-pane-active);
+            activeTab.classList.remove(text-gray-600, border-transparent);
+        }
+        // 打开新增场景弹窗
+        function openAddSceneModal() {
+            document.getElementById(modal-title).textContent = 新增业务场景;
+            document.getElementById(scene-modal).classList.remove(hidden);
+            switchModalTab(basic);
+        }
+        // 打开编辑场景弹窗
+        function openEditSceneModal() {
+            document.getElementById(modal-title).textContent = 编辑业务场景;
+            document.getElementById(scene-modal).classList.remove(hidden);
+            switchModalTab(basic);
+        }
+        // 关闭场景弹窗
+        function closeSceneModal() {
+            document.getElementById(scene-modal).classList.add(hidden);
+        }
+        // 页面加载完成后初始化
+        document.addEventListener(DOMContentLoaded, function() {
+            console.log(页面初始化完成);
+            // 默认隐藏弹窗
+            document.getElementById(scene-modal).classList.add(hidden);
+        });
+    </script>
+</body>
+</html>
